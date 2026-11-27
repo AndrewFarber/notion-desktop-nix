@@ -48,9 +48,10 @@ let
   sources = lib.importJSON ./sources.json;
   inherit (platform) version;
 
-  platform =
-    sources.${stdenv.hostPlatform.system}
-      or (throw "notion-desktop: unsupported system ${stdenv.hostPlatform.system}");
+  # Unlisted systems fall back to an arbitrary entry so `name`, `version` and
+  # `meta` still evaluate; `meta.platforms` then rejects the package with
+  # Nix's usual unsupported-platform error instead of a hard `throw`.
+  platform = sources.${stdenv.hostPlatform.system} or sources.x86_64-linux;
 
   appId = "com.notion.app.desktop.notion";
 
@@ -143,11 +144,6 @@ stdenv.mkDerivation {
       --replace-fail 'Exec=electron-wrapper %u' 'Exec=notion-desktop %u' \
       --replace-fail 'Icon=${appId}' $'Icon=${appId}\nStartupWMClass=${appId}'
 
-    if [ -d files/share/app-info ]; then
-      mkdir -p $out/share/metainfo
-      find files/share/app-info -name '*.xml' -exec cp {} $out/share/metainfo/ \; || true
-    fi
-
     install -Dm644 files/lib/${appId}/LICENSE $out/share/licenses/notion-desktop/LICENSE
 
     runHook postInstall
@@ -164,9 +160,10 @@ stdenv.mkDerivation {
     ln -s notion-desktop $out/bin/notion
   '';
 
+  # No `updateScript`: the update script needs this repo's checkout (keys/,
+  # sources.json, the flake), so it runs via `just update` or update.yml.
   passthru = {
     inherit flatpak;
-    updateScript = ./.github/update-sources.sh;
   };
 
   meta = {

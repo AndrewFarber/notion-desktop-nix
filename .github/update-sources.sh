@@ -4,8 +4,12 @@
 # commit -> Nix NAR hash of the checked-out tree (via fetch-ostree.nix).
 # Also refuses version downgrades and architectures that disagree on the
 # version.
-# Needs: ostree, gpg, jq, nix, GNU sed and sort. Run from the repo root.
+# Needs: ostree, gpg, jq, nix, GNU sed and sort.
 set -euo pipefail
+
+# Work from the repo root whatever the caller's cwd: the paths below
+# (keys/, sources.json, fetch-ostree.nix, the flake) are relative to it.
+cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.."
 
 remote_url=https://app.linux-packages.notion.com/
 app_id=com.notion.app.desktop.notion
