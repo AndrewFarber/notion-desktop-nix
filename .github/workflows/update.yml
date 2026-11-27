@@ -13,6 +13,8 @@ concurrency: update
 
 jobs:
   check:
+    # The commit job pushes to main, so the candidate must be built from main.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     outputs:
       changed: ${{ steps.check.outputs.changed }}
@@ -67,11 +69,11 @@ jobs:
           VERSION: ${{ needs.check.outputs.version }}
           BASE: ${{ github.sha }}
         run: |
-          # The candidate was computed from $BASE. If sources.json changed on
-          # main since then (e.g. a manual bump), don't overwrite it; the next
-          # run starts from the new main.
-          if ! git diff --quiet "$BASE" HEAD -- sources.json; then
-            echo "sources.json changed on main since $BASE; skipping"
+          # The candidate was built on top of $BASE. If anything changed on
+          # main since then (e.g. a manual push), the combination was never
+          # built, so don't push it; the next run starts from the new main.
+          if ! git diff --quiet "$BASE" HEAD; then
+            echo "main changed since $BASE; skipping"
             exit 0
           fi
           jq . <<<"$SOURCES" >sources.json

@@ -146,7 +146,12 @@ stdenv.mkDerivation {
       --replace-fail 'Exec=electron-wrapper %u' 'Exec=notion-desktop %u' \
       --replace-fail 'Icon=${appId}' $'Icon=${appId}\nStartupWMClass=Notion'
 
-    install -Dm644 files/lib/${appId}/LICENSE $out/share/licenses/notion-desktop/LICENSE
+    # Notion itself is unfree (meta.license); these are the licenses of the
+    # bundled Electron and Chromium.
+    install -Dm644 files/lib/${appId}/LICENSE \
+      $out/share/licenses/notion-desktop/electron-LICENSE
+    install -Dm644 files/lib/${appId}/LICENSES.chromium.html \
+      $out/share/licenses/notion-desktop/LICENSES.chromium.html
 
     runHook postInstall
   '';

@@ -25,8 +25,9 @@ build:
     nix build -L
 
 # Build and launch the app
+[positional-arguments]
 run *args:
-    nix run . -- {{ args }}
+    nix run . -- "$@"
 
 # Pull the newest commits and hashes from Notion's signed OSTree repo
 update:

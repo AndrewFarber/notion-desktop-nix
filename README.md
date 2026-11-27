@@ -77,8 +77,9 @@ no `.deb`, tarball or bundle to download.
    version), and architectures that disagree on the version.
 2. If anything changed, both architectures are built (`build.yml`).
 3. Only if both builds pass, the new `sources.json` is committed to `main`.
-   If `sources.json` changed on `main` while the run was building, the commit
-   is skipped rather than overwriting it, and the next run starts over.
+   If `main` moved while the run was building, the commit is skipped (that
+   combination was never built), and the next run starts over. The workflow
+   only runs from `main`.
 
 `.github/workflows/update-lock.yml` does the same weekly for `flake.lock`, so
 the nixpkgs libraries the app links against get security fixes.
