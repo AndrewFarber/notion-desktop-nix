@@ -37,7 +37,8 @@ nar_hash() { # commit
   local out
   out=$(nix build --impure --no-link --expr "
     let
-      pkgs = import (import ./.tack { }).nixpkgs { };
+      inherit ((builtins.getFlake (toString ./.)).inputs) nixpkgs;
+      pkgs = nixpkgs.legacyPackages.\${builtins.currentSystem};
     in
     (pkgs.callPackage ./fetch-ostree.nix { }) {
       url = \"$remote_url\";
