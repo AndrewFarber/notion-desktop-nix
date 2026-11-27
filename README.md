@@ -1,6 +1,6 @@
-# notion-nix
+# notion-desktop-nix
 
-[![build](https://github.com/AndrewFarber/notion-nix/actions/workflows/build.yml/badge.svg)](https://github.com/AndrewFarber/notion-nix/actions/workflows/build.yml)
+[![build](https://github.com/AndrewFarber/notion-desktop-nix/actions/workflows/build.yml/badge.svg)](https://github.com/AndrewFarber/notion-desktop-nix/actions/workflows/build.yml)
 
 Nix flake that packages Notion Desktop for Linux from Notion's own signed
 Flatpak repository at <https://app.linux-packages.notion.com/>. The app is
@@ -19,21 +19,21 @@ Supports `x86_64-linux` and `aarch64-linux`. The package is unfree.
 ## Try it
 
 ```sh
-nix run github:AndrewFarber/notion-nix
+nix run github:AndrewFarber/notion-desktop-nix
 ```
 
 ## Use in a NixOS / Home Manager flake
 
 ```nix
-inputs.notion = {
-  url = "github:AndrewFarber/notion-nix";
+inputs.notion-desktop = {
+  url = "github:AndrewFarber/notion-desktop-nix";
   inputs.nixpkgs.follows = "nixpkgs";
 };
 
 # then either
-home.packages = [ inputs.notion.packages.${pkgs.stdenv.hostPlatform.system}.default ];
+home.packages = [ inputs.notion-desktop.packages.${pkgs.stdenv.hostPlatform.system}.default ];
 # or
-nixpkgs.overlays = [ inputs.notion.overlays.default ];  # -> pkgs.notion-desktop
+nixpkgs.overlays = [ inputs.notion-desktop.overlays.default ];  # -> pkgs.notion-desktop
 ```
 
 The overlay requires `notion-desktop` to be allowed as unfree, for example
@@ -72,10 +72,13 @@ no `.deb`, tarball or bundle to download.
 1. `.github/update-sources.sh` verifies the repo's signed summary and each
    architecture's signed commit against the pinned key. It reads the version
    from the commit message and computes the Nix hash of the checked-out tree.
-   It refuses a version older than the one already pinned, and architectures
-   that disagree on the version.
+   It refuses a version older than the one already pinned, a different commit
+   that isn't newer than the pinned one (a replayed old release with the same
+   version), and architectures that disagree on the version.
 2. If anything changed, both architectures are built (`build.yml`).
 3. Only if both builds pass, the new `sources.json` is committed to `main`.
+   If `sources.json` changed on `main` while the run was building, the commit
+   is skipped rather than overwriting it, and the next run starts over.
 
 `.github/workflows/update-lock.yml` does the same weekly for `flake.lock`, so
 the nixpkgs libraries the app links against get security fixes.
@@ -90,8 +93,8 @@ protection on `main` must allow `github-actions[bot]` to push.
 ## Development
 
 ```sh
-git clone https://github.com/AndrewFarber/notion-nix
-cd notion-nix
+git clone https://github.com/AndrewFarber/notion-desktop-nix
+cd notion-desktop-nix
 direnv allow   # or: nix develop
 ```
 
@@ -108,11 +111,11 @@ for your repo, drop it from the matrix in `build.yml`.
 
 ## Known limitations
 
-- **Old pins can stop building from source.** Notion's repo keeps only the
-  latest commit per architecture. Once a new version ships, an old pin's
-  objects may be pruned, so building it from scratch fails. Copies already in
-  your Nix store or a binary cache keep working. The daily update moves
-  `main` forward.
+- **Old pins may stop building from source.** Notion's repo publishes only
+  the latest commit per architecture, with no history, so it may not keep
+  the objects of older commits. If an old pin's objects are gone, building it
+  from scratch fails. Copies already in your Nix store or a binary cache keep
+  working. The daily update moves `main` forward.
 - **Meeting Notes browser-extension bridge.** Notion puts this socket at
   `../../../data` relative to its config dir, which only makes sense inside
   Flatpak's `~/.var/app/<id>/` layout. Outside Flatpak that resolves to
@@ -122,8 +125,11 @@ for your repo, drop it from the matrix in `build.yml`.
   with `security.allowUserNamespaces = false` (e.g. some hardened profiles).
 - In-app auto-update doesn't apply: Notion's updater only runs inside Flatpak
   (`FLATPAK_ID`). Update via this flake.
-- If Notion rotates the signing key (the current one expires 2028-08-30),
-  replace `keys/notion.gpg` after checking the new fingerprint.
+- If Notion rotates the signing key, or extends its expiry, replace
+  `keys/notion.gpg` after checking the fingerprint. The current key
+  (`7B67 273D AE05 2050 8D6B 8B0E 1BF8 6376 5005 3829`) expires on
+  2028-08-30. After that date, fetching an existing pin from scratch may fail
+  the signature check until the key file is refreshed.
 
 ## License
 

@@ -31,6 +31,7 @@ stdenvNoCC.mkDerivation {
   nativeBuildInputs = [
     ostree
     gnupg
+    # Its setup hook sets NIX_SSL_CERT_FILE, which ostree's libcurl uses.
     cacert
   ];
 
@@ -39,7 +40,6 @@ stdenvNoCC.mkDerivation {
   outputHash = hash;
 
   impureEnvVars = lib.fetchers.proxyImpureEnvVars;
-  SSL_CERT_FILE = "${cacert}/etc/ssl/certs/ca-bundle.crt";
 
   buildCommand = ''
     export HOME="$TMPDIR"

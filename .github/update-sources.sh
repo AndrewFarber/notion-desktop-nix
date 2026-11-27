@@ -2,8 +2,8 @@
 # Rewrite sources.json from Notion's signed Flatpak (OSTree) repository.
 # Trust chain: pinned key -> signed repo summary (ref -> commit) -> signed
 # commit -> Nix NAR hash of the checked-out tree (via fetch-ostree.nix).
-# Also refuses version downgrades and architectures that disagree on the
-# version.
+# Also refuses version downgrades, commits not newer than the pinned one, and
+# architectures that disagree on the version.
 # Needs: ostree, gpg, jq, nix, GNU sed and sort.
 set -euo pipefail
 
@@ -50,7 +50,8 @@ nar_hash() { # commit
 }
 
 entry() { # nix-system ostree-arch
-  local ref=app/$app_id/$2/stable commit version current newest hash
+  local ref=app/$app_id/$2/stable commit version timestamp current newest hash
+  local pinned_commit pinned_timestamp
 
   # Verifies the summary signature, then the commit signature.
   ostree pull --repo="$repo" --commit-metadata-only origin "$ref" >&2
@@ -62,20 +63,34 @@ entry() { # nix-system ostree-arch
     sed -nE 's/.*Notion-(arm64-)?([0-9]+(\.[0-9]+)+)\.flatpak.*/\2/p' | head -1)
   [[ -n "$version" ]] || die "no version in the commit message of $ref"
 
-  current=$(jq -r --arg sys "$1" '.[$sys].version // empty' sources.json 2>/dev/null || true)
+  # Commit time from the signed commit object (seconds since the epoch).
+  timestamp=$(ostree show --repo="$repo" "$commit" |
+    sed -nE 's/^Date: +//p' | head -1 | xargs -I{} date -ud {} +%s)
+  [[ "$timestamp" =~ ^[0-9]+$ ]] || die "no commit date for $ref"
+
+  current=$(jq -r --arg sys "$1" '.[$sys].version // empty' sources.json)
   if [[ -n "$current" ]]; then
     newest=$(printf '%s\n%s\n' "$current" "$version" | sort -V | tail -1)
     [[ "$newest" == "$version" ]] || die "refusing downgrade on $1: $current -> $version"
   fi
 
+  # The version check misses a replayed older commit with the same version
+  # (signed summaries carry no expiry). A new commit must also be newer.
+  pinned_commit=$(jq -r --arg sys "$1" '.[$sys].commit // empty' sources.json)
+  pinned_timestamp=$(jq -r --arg sys "$1" '.[$sys].timestamp // empty' sources.json)
+  if [[ -n "$pinned_timestamp" && "$commit" != "$pinned_commit" ]]; then
+    ((timestamp > pinned_timestamp)) ||
+      die "refusing older commit on $1: $commit ($timestamp) is not newer than $pinned_commit ($pinned_timestamp)"
+  fi
+
   # Same commit as already pinned: keep its hash rather than re-fetching.
   hash=$(jq -r --arg sys "$1" --arg commit "$commit" \
-    'if .[$sys].commit == $commit then .[$sys].hash // empty else empty end' sources.json 2>/dev/null || true)
+    'if .[$sys].commit == $commit then .[$sys].hash // empty else empty end' sources.json)
   [[ -n "$hash" ]] || hash=$(nar_hash "$commit")
 
   jq -n --arg sys "$1" --arg version "$version" --arg arch "$2" \
-    --arg commit "$commit" --arg hash "$hash" \
-    '{($sys): {$version, $arch, $commit, $hash}}'
+    --arg commit "$commit" --arg hash "$hash" --argjson timestamp "$timestamp" \
+    '{($sys): {$version, $arch, $commit, $timestamp, $hash}}'
 }
 
 # Build into the work dir: entry() reads the current sources.json, and a

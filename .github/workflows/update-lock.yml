@@ -57,11 +57,20 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
+          fetch-depth: 0
 
       - name: Commit new flake.lock
         env:
           LOCK: ${{ needs.check.outputs.lock }}
+          BASE: ${{ github.sha }}
         run: |
+          # The candidate was computed from $BASE. If flake.lock changed on
+          # main since then (e.g. a manual bump), don't overwrite it; the next
+          # run starts from the new main.
+          if ! git diff --quiet "$BASE" HEAD -- flake.lock; then
+            echo "flake.lock changed on main since $BASE; skipping"
+            exit 0
+          fi
           jq . <<<"$LOCK" >flake.lock
           if git diff --quiet flake.lock; then
             echo "flake.lock already up to date on main"

@@ -59,12 +59,21 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
+          fetch-depth: 0
 
       - name: Commit new version
         env:
           SOURCES: ${{ needs.check.outputs.sources }}
           VERSION: ${{ needs.check.outputs.version }}
+          BASE: ${{ github.sha }}
         run: |
+          # The candidate was computed from $BASE. If sources.json changed on
+          # main since then (e.g. a manual bump), don't overwrite it; the next
+          # run starts from the new main.
+          if ! git diff --quiet "$BASE" HEAD -- sources.json; then
+            echo "sources.json changed on main since $BASE; skipping"
+            exit 0
+          fi
           jq . <<<"$SOURCES" >sources.json
           if git diff --quiet sources.json; then
             echo "sources.json already up to date on main"

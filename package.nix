@@ -140,9 +140,11 @@ stdenv.mkDerivation {
     cp -r export/share/icons $out/share/
     install -Dm644 export/share/applications/${appId}.desktop \
       $out/share/applications/${appId}.desktop
+    # StartupWMClass is the X11 WM_CLASS ("Notion"); on Wayland the app id
+    # comes from CHROME_DESKTOP (set in the wrapper) and matches the file name.
     substituteInPlace $out/share/applications/${appId}.desktop \
       --replace-fail 'Exec=electron-wrapper %u' 'Exec=notion-desktop %u' \
-      --replace-fail 'Icon=${appId}' $'Icon=${appId}\nStartupWMClass=${appId}'
+      --replace-fail 'Icon=${appId}' $'Icon=${appId}\nStartupWMClass=Notion'
 
     install -Dm644 files/lib/${appId}/LICENSE $out/share/licenses/notion-desktop/LICENSE
 
@@ -157,7 +159,6 @@ stdenv.mkDerivation {
       --set-default CHROME_DESKTOP ${appId}.desktop \
       --add-flags "\''${NIXOS_OZONE_WL:+\''${WAYLAND_DISPLAY:+--ozone-platform-hint=auto --enable-features=WaylandWindowDecorations --enable-wayland-ime=true}}" \
       --add-flags ${lib.escapeShellArg commandLineArgs}
-    ln -s notion-desktop $out/bin/notion
   '';
 
   # No `updateScript`: the update script needs this repo's checkout (keys/,
