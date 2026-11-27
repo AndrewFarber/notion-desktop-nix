@@ -25,10 +25,7 @@ nix run github:AndrewFarber/notion-desktop-nix
 ## Use in a NixOS / Home Manager flake
 
 ```nix
-inputs.notion-desktop = {
-  url = "github:AndrewFarber/notion-desktop-nix";
-  inputs.nixpkgs.follows = "nixpkgs";
-};
+inputs.notion-desktop.url = "github:AndrewFarber/notion-desktop-nix";
 
 # then either
 home.packages = [ inputs.notion-desktop.packages.${pkgs.stdenv.hostPlatform.system}.default ];
@@ -38,6 +35,13 @@ nixpkgs.overlays = [ inputs.notion-desktop.overlays.default ];  # -> pkgs.notion
 
 The overlay requires `notion-desktop` to be allowed as unfree, for example
 with `nixpkgs.config.allowUnfree = true`.
+
+This flake pins nixpkgs with [tack](https://github.com/manic-systems/tack)
+(`.tack/`), not as a flake input, so `inputs.nixpkgs.follows` has no effect.
+Nix only warns about it. `packages` is built against this repo's pinned
+nixpkgs. To build against your own nixpkgs, use the overlay. Downstream tack
+projects can override the pin through `tackOverrides`: the flake is
+recomposable.
 
 Extra Chromium flags:
 `pkgs.notion-desktop.override { commandLineArgs = "--some-flag"; }`.
@@ -81,10 +85,12 @@ no `.deb`, tarball or bundle to download.
    combination was never built), and the next run starts over. The workflow
    only runs from `main`.
 
-`.github/workflows/update-lock.yml` does the same weekly for `flake.lock`, so
-the nixpkgs libraries the app links against get security fixes.
+`.github/workflows/update-lock.yml` does the same weekly with `tack update`
+for `.tack/pins.lock.json`, so the nixpkgs libraries the app links against
+get security fixes.
 
-To update locally instead: `just update && just build`.
+To update locally instead: `just update` (Notion) or `just update-pins`
+(nixpkgs), then `just build`.
 
 The workflows run with read-only tokens. Only the final commit jobs get
 `contents: write`, and every action is pinned to a commit SHA (Dependabot
@@ -99,13 +105,17 @@ cd notion-desktop-nix
 direnv allow   # or: nix develop
 ```
 
-The dev shell provides `just`, the lint tools, and `ostree`/`gpg`/`jq` for the
-update script. The repo ships an `.envrc` (`use flake`), so with
+The dev shell provides `just`, `tack`, the lint tools, and `ostree`/`gpg`/`jq`
+for the update script. The repo ships an `.envrc` (`use flake`), so with
 [direnv](https://direnv.net) and nix-direnv the shell loads automatically on
 `cd`. Without direnv, enter it with `nix develop` or prefix commands with
 `nix develop -c` (e.g. `nix develop -c just update`).
 
-`just` lists the recipes: `lint`, `fmt`, `check`, `build`, `run`, `update`.
+`just` lists the recipes: `lint`, `fmt`, `check`, `build`, `run`, `update`,
+`update-pins`.
+
+`.tack/default.nix` is tack's generated resolver; refresh it with
+`tack init --resolver` rather than editing it.
 
 The arm64 job uses GitHub's `ubuntu-24.04-arm` runner. If that isn't available
 for your repo, drop it from the matrix in `build.yml`.

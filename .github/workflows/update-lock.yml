@@ -1,7 +1,8 @@
 name: update-lock
 
-# Weekly nixpkgs bump, so the libraries the app links against (nss, gtk, mesa,
-# ...) pick up security fixes. Same build-then-commit flow as update.yml.
+# Weekly nixpkgs bump (tack pin), so the libraries the app links against (nss,
+# gtk, mesa, ...) pick up security fixes. Same build-then-commit flow as
+# update.yml.
 
 on:
   schedule:
@@ -28,16 +29,19 @@ jobs:
 
       - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
 
-      - name: Update flake inputs
+      - name: Update tack pins
         id: check
+        env:
+          # Read-only; spares tack the unauthenticated GitHub API rate limit.
+          GH_TOKEN: ${{ github.token }}
         run: |
-          nix flake update
-          if git diff --quiet flake.lock; then
+          nix develop -c tack update
+          if git diff --quiet .tack/pins.lock.json; then
             echo "changed=false" >>"$GITHUB_OUTPUT"
           else
             {
               echo "changed=true"
-              echo "lock=$(jq -c . flake.lock)"
+              echo "lock=$(jq -c . .tack/pins.lock.json)"
             } >>"$GITHUB_OUTPUT"
           fi
 
@@ -61,7 +65,7 @@ jobs:
           ref: main
           fetch-depth: 0
 
-      - name: Commit new flake.lock
+      - name: Commit new pins.lock.json
         env:
           LOCK: ${{ needs.check.outputs.lock }}
           BASE: ${{ github.sha }}
@@ -73,12 +77,12 @@ jobs:
             echo "main changed since $BASE; skipping"
             exit 0
           fi
-          jq . <<<"$LOCK" >flake.lock
-          if git diff --quiet flake.lock; then
-            echo "flake.lock already up to date on main"
+          jq . <<<"$LOCK" >.tack/pins.lock.json
+          if git diff --quiet .tack/pins.lock.json; then
+            echo "pins.lock.json already up to date on main"
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -am "flake.lock: update"
+          git commit -am "tack: update nixpkgs"
           git push

@@ -33,3 +33,8 @@ run *args:
 update:
     .github/update-sources.sh
     git diff --stat sources.json
+
+# Bump the tack pins (nixpkgs)
+update-pins:
+    tack update
+    git diff --stat .tack/pins.lock.json
