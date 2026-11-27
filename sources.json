@@ -1,0 +1,14 @@
+{
+  "aarch64-linux": {
+    "arch": "aarch64",
+    "commit": "8195ef777223ae0f778f37f9d30c7e6ceacc283ecc9b6cc9fb83565e19a45288",
+    "hash": "sha256-SDKAuwfJwV8lcUADR/QaAieOyqDyWVOhMtcC9lrqBxU=",
+    "version": "7.45.2"
+  },
+  "x86_64-linux": {
+    "arch": "x86_64",
+    "commit": "e9f5f941292137edac09d540dc99d92e287596cc6680e6b4df58ba264c129e41",
+    "hash": "sha256-Eotq7esFgvRinw72uPzn2aLCsFL5aCwfnmR7Gq7+WHI=",
+    "version": "7.45.2"
+  }
+}
