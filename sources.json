@@ -1,16 +1,16 @@
 {
   "aarch64-linux": {
     "arch": "aarch64",
-    "commit": "80de744d82927945fa7fa34feb9faeda1c50124656c5dea7ce12c56445917656",
-    "hash": "sha256-sN/ZRron6thrT6jed+/66ViYpkAB0CwiomOu7z+aHWo=",
-    "timestamp": 1796080780,
-    "version": "7.46.0"
+    "commit": "058f840afcf55c49c10e59d1d4eab41f71343eedcff7a83bbf61a4ab01694b63",
+    "hash": "sha256-i4624LUBMonpgKAvKjEDAmgtnWmjlabP9dnjAkQG9Lg=",
+    "timestamp": 1797958005,
+    "version": "7.49.0"
   },
   "x86_64-linux": {
     "arch": "x86_64",
-    "commit": "e8938720852f12f2a007ca686914207dfc4cbf274bbdf1031c23155ca036841b",
-    "hash": "sha256-vv1cxXCNodXRwCuk8n3Xi39yMVthJY2AP3XOAkLHyvI=",
-    "timestamp": 1796080727,
-    "version": "7.46.0"
+    "commit": "9724a04b3ced9854d16cf72194e4ba485d4550a1dc2073be6fc4f9255caba35c",
+    "hash": "sha256-DAvuFA0IUJoAupARvFEUHv5DPdsq+SkOC8wllAQVzac=",
+    "timestamp": 1797957950,
+    "version": "7.49.0"
   }
 }
